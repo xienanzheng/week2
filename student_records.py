@@ -20,6 +20,7 @@ students = {
     3: {"id": 3, "name": "Carol White", "email": "carol@berkeley.edu", "major": "Information Systems"},
 }
 
+print(students)
 # Counter for generating new IDs
 next_id = 4
 
@@ -59,8 +60,11 @@ def list_students():
     """
     # TODO: Implement this function
     # Hint: Use list(students.values()) to get all student dicts
-    # Hint: Use len() to count them
-    pass
+    response = {
+        "students": list(students.values()),
+        "total": len(students),
+    }
+    return response
 
 
 def get_student(student_id):
@@ -83,8 +87,11 @@ def get_student(student_id):
     """
     # TODO: Implement this function
     # Hint: Use students.get(student_id) to safely get the student
+    student = students.get(student_id)
+    if student is None:
+        return {"error": "Student not found"}, 404
     # Hint: Check if the result is None
-    pass
+    return student, 200
 
 
 def add_student(data):
@@ -111,7 +118,23 @@ def add_student(data):
     # Step 3: Create new student dict with _get_next_id()
     # Step 4: Add to students dictionary
     # Step 5: Return the new student and 201 status
-    pass
+    if data is None or not isinstance(data, dict):
+        return {"error": "Invalid data"}, 400
+
+    for field in ("name", "email"):
+        value = data.get(field) if isinstance(data, dict) else None
+        if not value:
+            return {"error": f"Missing required field: {field}"}, 400
+
+    new_student_id = _get_next_id()
+    new_student = {
+        "id": new_student_id,
+        "name": data["name"],
+        "email": data["email"],
+        "major": data.get("major"),
+    }
+    students[new_student_id] = new_student
+    return new_student, 201
 
 
 def update_student(student_id, data):
@@ -138,7 +161,17 @@ def update_student(student_id, data):
     #
     # Hint: Use dict.update() to merge data into the student
     # Hint: Don't allow changing the ID
-    pass
+    student = students.get(student_id)
+    if student is None:
+        return {"error": "Student not found"}, 404
+
+    if not isinstance(data, dict):
+        return {"error": "Invalid data"}, 400
+
+    update_data = data.copy()
+    update_data.pop("id", None)
+    student.update(update_data)
+    return student, 200
 
 
 def delete_student(student_id):
@@ -159,7 +192,10 @@ def delete_student(student_id):
     """
     # TODO: Implement this function
     # Hint: Use students.pop(student_id, None) to remove and check if existed
-    pass
+    removed_student = students.pop(student_id, None)
+    if removed_student is None:
+        return {"error": "Student not found"}, 404
+    return {"message": "Student deleted"}, 200
 
 
 # =============================================================================
